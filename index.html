@@ -133,6 +133,32 @@ nav :focus-visible{outline-color:#fff}
 #note sup .fr{vertical-align:.62em}
 #note sup .rt{line-height:1.1}#note sup .rt>span{padding-left:.2em}
 #note .how .end:first-child{padding-left:12px}
+/* 골라서 인쇄 */
+#note .pick{margin:0 0 20px;border:2px solid var(--line)}
+#note .pick summary{min-height:44px;padding:8px 14px;font-size:16px;font-weight:600;cursor:pointer}
+#note .pick>div{padding:4px 14px 14px}
+#note .pick label{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+#note .pick input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}
+#note .pick .all{border-bottom:1px solid var(--line);font-weight:600}
+#note .pick button{min-height:44px;margin-top:10px;padding:6px 18px;background:var(--ink);color:#fff;border:0;font-size:16px;font-weight:600;cursor:pointer}
+#note .pick button:disabled{background:#e4e8eb;color:var(--sub);cursor:default}
+@page{size:A4;margin:14mm}
+@media print{
+nav,#links,.turn,#note .toc,#note .pick,#note .back,#note .skip,.cols>section>h2{display:none!important}
+*{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.in{animation:none}
+#unit header{display:flex;gap:10px;align-items:baseline;padding:0 0 6px;background:none;border-bottom:2px solid var(--c);margin-bottom:-2px;position:relative}
+#unit header p{margin:0;font-size:14px}
+#unit h1{font-size:18px}
+.cols{display:block;padding:0}
+#note{max-width:none;zoom:.74}
+#note section{padding:18px 0 14px}
+#note .how,#note .fig{overflow:visible;break-inside:avoid}
+#note .how{margin:10px 0;padding:8px 16px}
+#note .how p{padding-top:3px;padding-bottom:3px}
+#note h3,#note h4,#note p:has(+.how),#note p:has(+.fig){break-after:avoid}
+#note p{orphans:2;widows:2}
+}
 </style>
 <article id="unit" hidden>
   <header><p id="ulevel"></p><h1 id="uname"></h1></header>
@@ -316,14 +342,32 @@ ${lines(['$a^x = k$이면 $a = k^{/{1}{x}}$', '양쪽을 $/{1}{x}$제곱'], ['$b
 <p>$2^x = 5^y = 10$이면 $2*5 = 10^{/{1}{x}+/{1}{y}}$이다. 왼쪽이 $10^1$이므로 $/{1}{x}+/{1}{y} = 1$.</p>`],
 ];
 const note = (intro, parts) => `${intro && `<p class="back">${intro}</p>`}<div class="toc" role="group" aria-label="노트 차례">${parts.map((p, i) => `<button type="button" data-part="${i}">${write(p[0])}</button>`).join('')}</div>` +
+  `<details class="pick"><summary>골라서 인쇄</summary><div><label class="all"><input type="checkbox" data-all>모두 선택</label>${parts.map((p, i) => `<label><input type="checkbox" data-pick="${i}"><span>${write(p[0])}</span></label>`).join('')}<button type="button" data-print disabled>인쇄할 제목을 고르세요</button></div></details>` +
   parts.map((p, i) => `<section id="part${i}"><h3>${p[0]} <small>${p[1]}</small></h3>${write(p[2])}</section>`).join('');
 NOTES['number-6'] = note('', middle);
 NOTES['number-9'] = note('항, 계수, 차수, 동류항이 헷갈리면 <a href="#number-6">중1 문자와 식</a>을 먼저 본다.', poly);
 NOTES['number-12'] = note('지수가 자연수일 때의 지수법칙은 <a href="#number-9">고1 다항식</a>에서 먼저 본다.', expo);
 document.getElementById('note').addEventListener('click', e => {
+  if (e.target.closest('[data-print]')) return print();
   const b = e.target.closest('[data-part]');
   if (b) document.getElementById('part' + b.dataset.part).scrollIntoView({behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
 });
+// 골라서 인쇄: 목록이 열려 있고 고른 제목이 있으면 나머지는 종이에서만 뺀다
+const pick = () => {
+  const d = document.querySelector('#note .pick');
+  if (!d) return;
+  const l = [...d.querySelectorAll('[data-pick]')], n = l.filter(c => c.checked).length, all = d.querySelector('[data-all]'), b = d.querySelector('[data-print]');
+  all.checked = n === l.length;
+  all.indeterminate = n > 0 && n < l.length;
+  b.disabled = !n;
+  b.textContent = n ? `${n}개 인쇄` : '인쇄할 제목을 고르세요';
+  l.forEach(c => document.getElementById('part' + c.dataset.pick).classList.toggle('skip', d.open && n > 0 && !c.checked));
+};
+document.getElementById('note').addEventListener('change', e => {
+  if (e.target.matches('[data-all]')) document.querySelectorAll('#note [data-pick]').forEach(c => c.checked = e.target.checked);
+  pick();
+});
+document.getElementById('note').addEventListener('toggle', pick, true);
 }
 </script>
 <script>
